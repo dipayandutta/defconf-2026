@@ -1,0 +1,90 @@
+composer-cli
+==============
+
+openssl passwd -6
+mkdir defconf-composer
+vim defconf-composer/edge-demo.toml
+name = "edge-demo"
+description = "Minimal OSTree Edge OS"
+version = "0.1.0"
+
+[[packages]]
+name = "bash"
+version = "*"
+
+[[packages]]
+name = "openssh-server"
+version = "*"
+
+[customizations]
+hostname = "edge-node"
+
+[[customizations.user]]
+name = "dipayan"
+description = "Edge admin user"
+password = "$6$Ld6f50mJ.tMK61I5$2p4NQqxCK9KWCw62V.W2MFAp.p1naUkRb9Ind57Wz6WF5bgLI74AKmldPTh5meN/aLaSfgqXhncmga0u.6Eoc/"   # hashed password
+groups = ["wheel"]
+home = "/home/dipayan"
+shell = "/bin/bash"
+
+composer-cli compose start edge-demo edge-commit
+composer-cli compose status
+composer-cli compose image f2a8f10b-97c0-4426-ba87-a38be070cc21
+
+
+podman load -i f2a8f10b-97c0-4426-ba87-a38be070cc21-container.tar 
+podman images
+podman run --rm -it <IMAGE-ID> /bin/bash
+
+
+
+Blueprint
+   ↓
+edge-commit (OSTree repo)
+   ↓
+HTTP server (repo)
+   ↓
+edge-installer ISO
+   ↓
+Installed immutable OS
+
+
+composer-cli compose types
+
+composer-cli blueprints list
+
+
+composer-cli blueprints push edge-demo.toml
+
+
+composer-cli blueprints show edge-demo
+
+
+composer-cli compose start edge-demo qcow2
+
+composer-cli compose status
+
+
+composer-cli compose image 8126f4e6-696f-4b25-8af6-8df5bca0711c
+
+root@rhel-9 ~/defconf-composer $ tree .
+.
+├── 8126f4e6-696f-4b25-8af6-8df5bca0711c-disk.qcow2 <------------------
+├── blobs
+│   └── sha256
+│       ├── 4b403c4a1b362014d53dc34874aace91228031ac83db8c5e5b2df12363301775
+│       ├── 4b83acda907b9e434880537172360263116212d8ec4dcdeaa2aef179a3c758c2
+│       └── c82e38c3356094245dea13157443ae484de6737dab90f23c80dfed24e0202431
+├── edge-demo.toml
+├── edge-installer.toml
+├── f2a8f10b-97c0-4426-ba87-a38be070cc21-container.tar
+├── index.json
+└── oci-layout
+
+
+
+
+
+
+
+

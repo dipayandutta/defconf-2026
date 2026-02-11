@@ -1,0 +1,37 @@
+podman bootc
+-----------------
+$ sudo systemctl start podman
+$ sudo systemctl enable podman --now
+$ podman machine init --rootful --now
+$ podman-bootc run --filesystem=xfs quay.io/centos-bootc/centos-bootc:stream9
+$ podman-bootc list <<-- list running images with port
+$ podman-bootc ssh ebb6db88a1e2 <<-- Image ID
+
+
+
+login with docker.io using podman
+
+podman login docker.io
+username:
+password:
+
+Change the tag of the newly created image
+podman tag localhost/bootc-webserver:dip docker.io/dipayandutta/bootc-image:centoshttpd
+
+push in the docker.io -> hub
+
+podman push docker.io/dipayandutta/bootc-image:centoshttpd
+
+Now run the bootc container
+podman-bootc run --filesystem=xfs docker.io/dipayandutta/bootc-image:centoshttpd
+
+
+check
+podman-bootc list
+ID            REPO                                            SIZE        CREATED        RUNNING     SSH PORT
+a20d09dfad58  docker.io/dipayandutta/bootc-image:centoshttpd  10.7GB      4 minutes ago  true        38673
+
+
+
+podman-bootc ssh a20d09dfad58
+

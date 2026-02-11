@@ -1,0 +1,214 @@
+podman machine stop
+sudo dnf install podman-machine-default
+podman machine set --rootful --now
+podman machine list
+podman machine start
+sudo podman pull quay.io/centos-bootc/centos-bootc:stream9
+
+cat config.toml
+[[customizations.user]]
+name = "dipayan"
+password = "*****"
+groups = ["wheel"]
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "10 GiB"
+[[customizations.filesystem]]
+mountpoint = "/boot"
+minsize = "1 GiB"
+[[customizations.filesystem]]
+mountpoint = "/var/data"  <<<---
+minsize = "5GiB"
+
+
+sudo podman pull quay.io/centos-bootc/centos-bootc:stream9
+podman images
+
+mkdir output
+
+sudo podman run --rm -it --privileged --pull=newer --security-opt label=type:unconfined_t -v ./config.toml:/config.toml:ro -v ./output:/output -v /var/lib/containers/storage/:/var/lib/containers/storage/ quay.io/centos-bootc/bootc-image-builder:latest --type qcow2 --use-librepo=True quay.io/centos-bootc/centos-bootc:stream9
+
+
+cd output
+cd qcow2
+ls -ltr
+ disk.qcow2
+
+
+
+cat Containerfile
+
+
+
+podman build -f Containerfile -t quay.io/rhn-support-ddutta/centos-lamp:latest
+
+podman push quay.io/rhn-support-ddutta/centos-lamp:latest
+
+sudo podman login quay.io
+
+
+sudo podman pull quay.io/rhn-support-ddutta/centos-lamp:latest
+
+sudo podman run --rm -it --privileged  --security-opt label=type:unconfined_t -v ./config.toml:/config.toml:ro -v ./output:/output -v /var/lib/containers/storage/:/var/lib/containers/storage/ quay.io/centos-bootc/bootc-image-builder:latest --type qcow2 --use-librepo=True quay.io/rhn-support-ddutta/centos-lamp:latest
+
+
+sudo podman run --rm -it --privileged  --security-opt label=type:unconfined_t -v ./config.toml:/config.toml:ro -v ./output:/output -v /var/lib/containers/storage/:/var/lib/containers/storage/ quay.io/centos-bootc/bootc-image-builder:latest --type qcow2 --use-librepo=True quay.io/rhn-support-ddutta/centos-php-pip:v1
+
+
+build the iso image
+
+sudo podman run --rm -it --privileged  --security-opt label=type:unconfined_t -v ./config.toml:/config.toml:ro -v ./output:/output -v /var/lib/containers/storage/:/var/lib/containers/storage/ quay.io/centos-bootc/bootc-image-builder:latest --type iso --use-librepo=True quay.io/rhn-support-ddutta/centos-php-pip:v1
+
+
+*** While build the Containerfile with podman build command , first push the podman image in the repo , then pull it before creating the qcow2 image .
+
+
+
+The following restrictions and rules apply, unless the rootfs is btrfs:
+
+/ can be specified to set the desired (minimum) size of the root filesystem. The final size of the filesystem, mounted at /sysroot on a booted system, is the value specified in this configuration or 2x the size of the base container, whichever is largest.
+/bootcan be specified to set the desired size of the boot partition.
+Subdirectories of /var are supported, but symlinks in /var are not. For example, /var/home and /var/run are symlinks and cannot be filesystems on their own.
+/var itself cannot be a mountpoint.
+
+
+
+
+
+Containerfile <--- For Lamp Stack Installation
+FROM quay.io/centos-bootc/centos-bootc:stream9
+
+
+# add additional software
+RUN dnf install -y httpd lm_sensors sysstat tuned && dnf clean all
+
+RUN echo "<h1> Hello World! </h1>" > /var/www/html/index.html
+# enable desired units
+RUN systemctl enable httpd lm_sensors tuned
+
+# Install php packages
+RUN dnf install -y php*
+# Install Mariadb
+RUN dnf install -y mariadb-server mariadb
+
+# Install vim
+RUN dnf install -y vim
+
+# Add php information
+RUN echo "<?php phpinfo(); ?>" > /var/www/html/information.php
+# Install pip3
+RUN dnf install -y python3-pip
+
+
+
+----------------------------
+with bootc-image-builder
+
+sudo podman login registry.redhat.io
+sudo podman pull registry.redhat.io/rhel9/bootc-image-builder
+ sudo podman run     --rm     -it     --privileged     --pull=newer     --security-opt label=type:unconfined_t     -v ./config.toml:/config.toml     -v ./output:/output     registry.redhat.io/rhel9/bootc-image-builder:latest     --type qcow2     --config /config.toml   quay.io/centos-bootc/centos-bootc:stream9
+
+
+ https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_image_mode_for_rhel_to_build_deploy_and_manage_operating_systems/creating-bootc-compatible-base-disk-images-with-bootc-image-builder_using-image-mode-for-rhel-to-build-deploy-and-manage-operating-systems#creating-qcow2-images-by-using-bootc-image-builder_creating-bootc-compatible-base-disk-images-with-bootc-image-builder
+
+ 3  cat /etc/redhat-release
+    4  podman login registry.redhat.io
+    5  podman pull registry.redhat.io/rhel9/bootc-image-builder
+    6  podman images
+    7  podman login quay.io
+    8  podman pull quay.io/rhn-support-ddutta/centos-bootc-lamp:v3
+    9  podman images
+   10  mkdir bootc
+   11  cd bootc/
+   12  mkdir output
+   13  ls -ltr
+   14  vim config.toml
+
+
+ [[customizations.user]]
+name = "dipayan"
+password = "*****"
+groups = ["wheel"]
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "10 GiB"
+[[customizations.filesystem]]
+mountpoint = "/boot"
+minsize = "2 GiB"
+
+
+
+ podman run     --rm     -it     --privileged     --pull=newer     --security-opt label=type:unconfined_t     -v $(pwd)/config.toml:/config.toml:ro     -v $(pwd)/output:/output     -v /var/lib/containers/storage:/var/lib/containers/storage     registry.redhat.io/rhel9/bootc-image-builder:latest  --local --type qcow2 quay.io/rhn-support-ddutta/centos-bootc-lamp:v3
+
+
+
+ Skopeo in RHEL-9
+ ----------------
+ podman pull registry.redhat.io/rhel8/skopeo
+ podman run --rm registry.redhat.io/rhel8/skopeo:latest skopeo inspect docker://registry.access.redhat.com/ubi8/ubi
+on a locked registry
+
+podman run --rm registry.redhat.io/rhel8/skopeo inspect --creds $USER:$PASSWORD docker://$IMAGE
+
+
+
+sudo bootc upgrade --check
+sudo bootc status | grep spec: -A 4
+sudo bootc switch rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc
+sudo bootc status
+sudo bootc upgrade --check
+
+
+
+podman build -t rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:v2 .
+
+
+podman image tag rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:v2 rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:dev
+
+podman images test-bootc
+
+
+podman push rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:v2
+podman push rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:dev
+
+
+sudo bootc upgrade --check
+sudo bootc switch rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:v2
+sudo bootc status | grep spec: -A 4
+
+
+sudo bootc rollback
+sudo bootc status | grep Queued
+sudo bootc status | grep Order
+podman run --rm rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:v2 ls /var/www/html
+
+we discussed how /etc is treated in image mode. The /var hierarchy is also treated specially.
+
+directory	owner	bootc action
+/usr	image	overwrite
+/etc	host	merge
+/var	host	ignore
+The /var directory is considered by bootc to be controlled by the host as local state. Since we want to manage web content at build time and version it with the image, we'll need to move it somewhere bootc will control.
+
+
+podman build -t rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:v3 -f Containerfile.index
+podman run --rm rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:v3 ls /usr/share/www/html
+sudo bootc switch rhel.oo5gwbdj808m.instruqt.io:5000/test-bootc:v3
+
+
+https://github.com/containers/image/blob/main/docs/containers-auth.json.5.md
+
+
+{
+        "auth": {
+                "https://quay.io/rhn-support-ddutta/test-present":{
+                        "auth": "****",
+                        "email": "ddutta@redhat.com"
+                }
+}
+}
+
+echo -n 'username:password' | base64 <--- value of auth
+
+
+https://bootc-dev.github.io/bootc/intro.html

@@ -1,0 +1,168 @@
+ostree
+--------
+
+dnf install -y ostree
+ostree --version
+mkdir -p /srv/ostree-repo
+ostree init --repo=/srv/ostree-repo --mode=archive
+ls -ltr /srv/ostree-repo/
+mkdir -p ~/myos/{usr/bin,etc}
+
+ cat <<EOF > ~/myos/usr/bin/hello
+#!/bin/bash
+echo "Hello from OS version 1"
+EOF
+
+
+chmod +x ~/myos/usr/bin/hello
+
+echo "VERSION=1" > ~/myos/etc/os-release
+
+
+sudo ostree commit   --repo=/srv/ostree-repo   --branch=edge/stable   --subject="My first OS commit"   --tree=dir=/root/myos
+
+
+ostree log edge/stable --repo=/srv/ostree-repo
+
+ sudo ostree checkout   --repo=/srv/ostree-repo   edge/stable   /root/ostree-deploy-v2
+  ls -ltr /root/ostree-deploy-v2/usr/bin/hello
+  /root/ostree-deploy-v2/usr/bin/hello 
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  ============================
+  dnf install -y \
+  ostree \
+  rpm-ostree \
+  osbuild-composer \
+  composer-cli \
+  httpd \
+  podman \
+  tree \
+  gnupg2
+
+
+systemctl enable --now osbuild-composer.socket
+systemctl enable --now httpd
+
+
+composer-cli status show
+
+
+mkdir -p /srv/ostree-repo
+ostree init --repo=/srv/ostree-repo --mode=archive
+
+
+mkdir -p /root/myos/usr/bin
+mkdir -p /root/myos/usr/lib
+mkdir -p /root/myos/etc
+
+
+cat <<'EOF' > /root/myos/usr/bin/hello
+#!/bin/bash
+echo "Hello from OSTree OS v1"
+EOF
+chmod +x /root/myos/usr/bin/hello
+
+
+cat <<'EOF' > /root/myos/usr/lib/passwd
+root:x:0:0:root:/root:/bin/bash
+EOF
+
+cat <<'EOF' > /root/myos/usr/lib/group
+root:x:0:
+EOF
+
+gpg --full-generate-key
+
+gpg --list-keys
+
+
+gpg --export --armor ostree-commit > ostree-public.gpg
+
+ostree commit \
+  --repo=/srv/ostree-repo \
+  --branch=edge/stable \
+  --subject="Edge OS v1 (signed)" \
+  --gpg-sign=ostree-commit \
+  --tree=dir=/root/myos
+
+
+ostree show --repo=/srv/ostree-repo edge/stable
+
+
+ln -s /srv/ostree-repo /var/www/html/ostree
+
+
+semanage fcontext -a -t httpd_sys_content_t "/srv/ostree-repo(/.*)?"
+restorecon -Rv /srv/ostree-repo
+restorecon -Rv /var/www/html/ostree
+
+
+curl http://localhost/ostree/refs/heads/edge/stable
+
+Configuration in the Client side
+----------------------------------------
+mkdir -p /usr/share/ostree/trusted.gpg.d
+cp ostree-public.gpg /usr/share/ostree/trusted.gpg.d/
+chmod 644 /usr/share/ostree/trusted.gpg.d/ostree-public.gpg
+
+
+mkdir -p /etc/ostree/remotes.d
+cat <<EOF > /etc/ostree/remotes.d/edge.conf
+[remote "edge"]
+url=http://localhost/ostree
+gpg-verify=true 
+gpg-verify-summary=true
+EOF
+
+Create Blueprint
+-----------------
+
+cat <<'EOF' > edge-os.toml
+name = "edge-os"
+description = "Signed OSTree Edge OS"
+version = "0.1.0"
+
+modules = []
+groups = []
+
+[[customizations.user]]
+name = "admin"
+password = "******"
+groups = ["wheel"]
+EOF
+
+
+composer-cli blueprints push edge-os.toml
+composer-cli blueprints show edge-os
+
+
+composer-cli compose start-ostree \
+  edge-os \
+  edge-commit \
+  --url http://localhost/ostree \
+  --ref edge/stable
+
+
+composer-cli compose list
+
+
+composer-cli compose start-ostree \
+  edge-os \
+  edge-installer \
+  --url http://localhost/ostree \
+  --ref edge/stable
+
+
+composer-cli compose image <ID>
+
+
